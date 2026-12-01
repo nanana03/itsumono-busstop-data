@@ -171,6 +171,22 @@ def build_feed(path, key, meta, base, days, tiles, packs, out):
             pseudo.setdefault(sh, seqids)
         trip_shape[tid] = sh
 
+    # 1 周して出発地に戻る便（循環）は、行き先の名前が出発地と同じで「どこへ行くか」が分からない。
+    # いちばん遠い停留所を「〜経由」として足す（2026-12-01 北区 Kバス：平日は JR王子駅→…→JR駒込駅→…→JR王子駅 の 1 周で
+    # 行き先「JR王子駅」、土休日は JR駒込駅止まりで行き先「JR駒込駅」＝アプリで「JR駒込駅ゆきは土曜から」に見えた）
+    loop_label = {}
+    for tid, lst in trip_stops.items():
+        srt = sorted(lst)
+        seqids = [x[1] for x in srt]
+        if len(seqids) < 3:
+            continue
+        a0, a1 = stops[seqids[0]], stops[seqids[-1]]
+        if a0['name'] != a1['name'] and math.hypot((a0['lat'] - a1['lat']) * 111000, (a0['lon'] - a1['lon']) * 91000) > 300:
+            continue  # 出発地に戻らない便
+        fi = max(range(len(seqids)), key=lambda i: math.hypot((stops[seqids[i]]['lat'] - a0['lat']) * 111000, (stops[seqids[i]]['lon'] - a0['lon']) * 91000))
+        if stops[seqids[fi]]['name'] != a0['name']:
+            loop_label[tid] = (stops[seqids[fi]]['name'], srt[fi][0])  # （折り返しの停留所の名前, その順番）
+
     per_stop = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))  # stop → (line, headsign) → service → [min]
     shape_cnt = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))  # stop → line → shape → 便の数
     for tid, seq, sid, m, shs in rows:
@@ -179,6 +195,12 @@ def build_feed(path, key, meta, base, days, tiles, packs, out):
         route, hs, service, _ = trips[tid]
         if not (shs or hs) and tid in last:
             hs = stops[last[tid][1]]['name']  # 行き先が書かれていない便は終点の名前
+        # 折り返しより前で乗るときだけ「〜経由」（帰り道で乗る人には、もう通り過ぎた所なので付けない）
+        if tid in loop_label and seq < loop_label[tid][1] and (shs or hs) and loop_label[tid][0] not in (shs or hs):
+            if shs:
+                shs = f'{loop_label[tid][0]}経由 {shs}'
+            else:
+                hs = f'{loop_label[tid][0]}経由 {hs}'
         per_stop[sid][(route, shs or hs)][service].append(m)
         if tid in trip_shape:
             shape_cnt[sid][(route, shs or hs)][trip_shape[tid]] += 1
