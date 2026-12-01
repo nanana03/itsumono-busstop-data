@@ -7,7 +7,8 @@
   "feed_license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
   "source": "公共交通オープンデータセンター",
   "url": "https://api-public.odpt.org/api/v4/files/odpt/HitachiAutomobileTransportation/KitaAllLines.zip",
-  "public": true
+  "public": true,
+  "ckan_dataset": "hitachi_automobile_transportation_kita_all_lines"
  },
  {
   "key": "odpt_ToeiBus",
