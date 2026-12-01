@@ -1,0 +1,51 @@
+name: build-and-publish
+
+on:
+  schedule:
+    - cron: '0 18 * * 0'   # 毎週月曜 03:00（日本時間）
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/**', 'site/**', '.github/workflows/**']
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: GTFS データリポジトリから全国のフィードを取る
+        run: python3 scripts/fetch_gtfs_data_jp.py --jobs 4
+      - name: ODPT の公開してよいフィードを取る
+        run: python3 scripts/fetch_odpt_public.py
+      - name: 時刻表を組み立てる（きょうから 120 日）
+        run: python3 scripts/build.py --base "$(TZ=Asia/Tokyo date +%Y%m%d)" --days 120 --out _site
+      - name: 公開してよいか見張る（落ちたら前の版のまま）
+        run: python3 scripts/check_site.py _site
+      - name: 出典のページを添える
+        run: cp site/index.html _site/ && touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

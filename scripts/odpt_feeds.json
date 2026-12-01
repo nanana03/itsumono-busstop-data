@@ -1,0 +1,22 @@
+[
+ {
+  "key": "odpt_KitaAllLines",
+  "organization_name": "日立自動車交通株式会社",
+  "feed_name": "北区コミュニティバス「Kバス」",
+  "feed_license_id": "CC BY 4.0",
+  "feed_license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+  "source": "公共交通オープンデータセンター",
+  "url": "https://api-public.odpt.org/api/v4/files/odpt/HitachiAutomobileTransportation/KitaAllLines.zip",
+  "public": true
+ },
+ {
+  "key": "odpt_ToeiBus",
+  "organization_name": "東京都交通局",
+  "feed_name": "都営バス",
+  "feed_license_id": "公共交通オープンデータ基本ライセンス",
+  "feed_license_url": "https://developer.odpt.org/terms",
+  "source": "公共交通オープンデータセンター",
+  "url": "https://api-public.odpt.org/api/v4/files/Toei/data/ToeiBus-GTFS.zip",
+  "public": false
+ }
+]

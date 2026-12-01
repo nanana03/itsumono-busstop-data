@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>いつものバス停 時刻表データ</title>
+<style>
+  :root { --bg:#F7F5F0; --ink:#161616; --sub:#4A4A4A; --line:#D9D5CC; --accent:#1D5E8C; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --ink:#EEE; --sub:#BBB; --line:#333; --accent:#7FB6E0; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.7 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:24px; margin:0 0 8px; }
+  h2 { font-size:18px; margin:32px 0 8px; }
+  p, li { color:var(--sub); }
+  a { color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .num { font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <h1>いつものバス停 時刻表データ</h1>
+  <p>アプリ「いつものバス停」が読む、全国のバスの時刻表です。各バス事業者・自治体が公開しているオープンデータ（GTFS）を、バス停ごとの時刻表に加工しています。遅れや運休は入っていません。</p>
+  <p id="ver" class="num"></p>
+  <h2>出典とライセンス</h2>
+  <p>次のデータを加工して使っています（加工＝バス停ごと・行き先ごとの発車時刻と、運行日の表に直したもの）。</p>
+  <table>
+    <thead><tr><th>事業者・自治体</th><th>データ</th><th>ライセンス</th><th class="num">バス停</th></tr></thead>
+    <tbody id="feeds"><tr><td colspan="4">読み込み中…</td></tr></tbody>
+  </table>
+  <p>入手元：<a href="https://gtfs-data.jp/">GTFS データリポジトリ</a>・<a href="https://www.odpt.org/">公共交通オープンデータセンター</a></p>
+  <h2>お問い合わせ</h2>
+  <p>このデータとアプリについてのお問い合わせは、バス事業者・自治体・データ提供者ではなく、アプリのサポートページへお願いします。</p>
+</main>
+<script>
+  fetch('version.json').then(r => r.json()).then(v => {
+    document.getElementById('ver').textContent = `作成 ${v.built_at.slice(0, 10)}・${v.base.slice(0,4)}-${v.base.slice(4,6)}-${v.base.slice(6)} から ${v.days} 日分・${v.feeds} データ・バス停 ${v.stops.toLocaleString()}`;
+  }).catch(() => {});
+  fetch('feeds.json').then(r => r.json()).then(fs => {
+    const tb = document.getElementById('feeds');
+    tb.textContent = '';
+    fs.filter(f => f.stops > 0).sort((a, b) => (a.organization || '').localeCompare(b.organization || '', 'ja')).forEach(f => {
+      const tr = document.createElement('tr');
+      const lic = f.license_url ? Object.assign(document.createElement('a'), { href: f.license_url, textContent: f.license }) : document.createTextNode(f.license || '');
+      [f.organization || f.key, f.feed || '', lic, String(f.stops)].forEach((x, i) => {
+        const td = document.createElement('td');
+        if (i === 3) td.className = 'num';
+        td.append(x);
+        tr.append(td);
+      });
+      tb.append(tr);
+    });
+  }).catch(() => { document.getElementById('feeds').innerHTML = '<tr><td colspan="4">読み込めませんでした</td></tr>'; });
+</script>
+</body>
+</html>
