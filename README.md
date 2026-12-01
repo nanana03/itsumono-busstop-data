@@ -22,6 +22,8 @@
 - `packs/<同じ格子>.json` … その格子のバス停の時刻表 `{時刻表のid: {name, lat, lon, base, days, services, lines}}`
   - `lines[].times` は `service_id → その運行日の 0:00 からの分`（24 時を超える便もある）
   - `services` は `service_id → base から days 日の運行日（'1'/'0' の列）`
+  - `lines[].shape` はその乗り場・行き先で一番多い便の道の形の名前（無いこともある）
+- `shapes/<feed>/<shape>.txt` … 道の形（Google の折れ線の書き方・精度 1e-5・15m 未満の点は間引き）。GTFS に道の形が無いフィードは、バス停を順に結んだ線（名前が `q` で始まる）。全国で約 1.1 万本・7.7MB（2026-12-01）
 - `feeds.json` … 出典 ／ `version.json` … 作った日・範囲・件数
 
 ## 手元で作る
