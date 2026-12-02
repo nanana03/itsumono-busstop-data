@@ -274,6 +274,9 @@ def main():
     cat = os.path.join(a.raw, 'gtfsdatajp', 'catalog.json')
     if os.path.exists(cat):
         meta = {c['key']: c for c in json.load(open(cat, encoding='utf-8'))}
+    sl = os.path.join(a.raw, 'shimada', 'catalog.json')  # 嶋田先生の一覧から取ったフィードの出典（fetch_shimada_list.py）
+    if os.path.exists(sl):
+        meta.update({c['key']: c for c in json.load(open(sl, encoding='utf-8'))})
     odpt = os.path.join(ROOT, 'scripts', 'odpt_feeds.json')  # ODPT から取ったフィードの出典（手で書いた表）
     if os.path.exists(odpt):
         meta.update({c['key']: c for c in json.load(open(odpt, encoding='utf-8'))})
@@ -288,7 +291,7 @@ def main():
             fails.append((key, str(e)))
             continue
         m = meta.get(key, {})
-        feeds.append({'key': safe(key), 'stops': n, 'organization': m.get('organization_name'), 'feed': m.get('feed_name'),
+        feeds.append({'key': safe(key), 'stops': n, 'organization': m.get('credit') or m.get('organization_name'), 'feed': m.get('feed_name'),
                       'license': m.get('feed_license_id'), 'license_url': m.get('feed_license_url'),
                       'from': m.get('file_from_date'), 'to': m.get('file_to_date')})
     for sub, data in (('tiles', tiles), ('packs', packs)):

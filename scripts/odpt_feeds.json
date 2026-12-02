@@ -14,10 +14,25 @@
   "key": "odpt_ToeiBus",
   "organization_name": "東京都交通局",
   "feed_name": "都営バス",
-  "feed_license_id": "公共交通オープンデータ基本ライセンス",
-  "feed_license_url": "https://developer.odpt.org/terms",
+  "feed_license_id": "CC BY 4.0",
+  "feed_license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
   "source": "公共交通オープンデータセンター",
   "url": "https://api-public.odpt.org/api/v4/files/Toei/data/ToeiBus-GTFS.zip",
-  "public": false
+  "public": true,
+  "ckan_dataset": "b_bus_gtfs_jp-toei",
+  "credit": "東京都交通局・公共交通オープンデータ協議会",
+  "note": "2026-12-02 ODPT の目録で CC BY 4.0 を確認（前は基本ライセンスと誤記して外していた）。URL は ?date なしで取れる"
+ },
+ {
+  "key": "odpt_SendaiMunicipalBus",
+  "organization_name": "仙台市交通局",
+  "feed_name": "仙台市営バス",
+  "feed_license_id": "CC BY 4.0",
+  "feed_license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+  "source": "公共交通オープンデータセンター",
+  "url": "https://api-public.odpt.org/api/v4/files/odpt/SendaiMunicipal/bus_realtime_information.zip",
+  "public": true,
+  "ckan_dataset": "sendai_municipal_bus_realtime_information",
+  "note": "2026-12-02 追加（目録で CC BY 4.0・GTFS-JP と GTFS-RT の静的データ）"
  }
 ]

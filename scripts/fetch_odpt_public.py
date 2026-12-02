@@ -2,7 +2,8 @@
 """公共交通オープンデータセンター（ODPT）の、登録なしで取れて公開してよいフィードを data/raw/odpt/ に取る。
 
 どれを取るかは scripts/odpt_feeds.json の "public": true の行だけ（出典もこの表に書く）。
-都営バス（公共交通オープンデータ基本ライセンス）は、規約で再配布してよいか確かめるまで public にしない。
+都営バスは CC BY 4.0（2026-12-02 に目録で確認・前は基本ライセンスと誤記して外していた）。
+基本ライセンスのデータ（京王・小田急・横浜市営など）は規約の第 8 条 4 項で公開の置き場に出せない＝ここには載せない。
 
 ⚠️ api-public の zip は「?date=YYYYMMDD」を付けないと 404（2026-12-01 に Actions で踏んだ）。
    そこで ODPT の目録（ckan.odpt.org のデータセットのページ）から版の日付を全部拾い、
@@ -54,10 +55,9 @@ def main():
             continue
         ds = versions(f['ckan_dataset'], f['url'])
         d = pick(ds, today)
-        if not d:
-            print('版が見つからない:', f['key'])
-            continue
-        data = get(f'{f["url"]}?date={d}')
+        # 版の日付が目録に無いもの（都営バスは ?date なしの URL で最新が取れる）
+        data = get(f'{f["url"]}?date={d}') if d else get(f['url'])
+        d = d or '（日付なし）'
         if data[:2] != b'PK':
             print('zip ではない:', f['key'], d)
             continue

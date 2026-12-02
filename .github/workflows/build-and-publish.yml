@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -30,6 +30,8 @@ jobs:
         run: python3 scripts/fetch_gtfs_data_jp.py --jobs 4
       - name: ODPT の公開してよいフィードを取る
         run: python3 scripts/fetch_odpt_public.py
+      - name: オープンデータ一覧（嶋田鉄兵 氏）から CC BY / CC0 のフィードを取る（gtfs-data.jp に無いもの）
+        run: python3 scripts/fetch_shimada_list.py --jobs 6
       - name: 時刻表を組み立てる（きょうから 120 日）
         run: python3 scripts/build.py --base "$(TZ=Asia/Tokyo date +%Y%m%d)" --days 120 --out _site
       - name: 公開してよいか見張る（落ちたら前の版のまま）
