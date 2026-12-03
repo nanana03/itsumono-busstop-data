@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - name: 組み立ての試験（落ちたら前の版のまま）
+        run: python3 scripts/test_build.py
       - name: GTFS データリポジトリから全国のフィードを取る
         run: python3 scripts/fetch_gtfs_data_jp.py --jobs 4
       - name: ODPT の公開してよいフィードを取る

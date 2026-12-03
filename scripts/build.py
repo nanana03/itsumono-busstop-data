@@ -153,7 +153,7 @@ def build_feed(path, key, meta, base, days, tiles, packs, out):
     used_svc = {k for k, v in svc.items() if '1' in v}
 
     rows = []  # (trip, seq, stop, minutes, stop_headsign)
-    last = {}  # trip → (seq, stop)
+    last = {}  # trip → (seq, stop)＝終点。終点かどうかは順番（seq）で見る（停留所で見ると、出発地に戻る循環便の出発まで落ちる）
     trip_stops = defaultdict(list)  # trip → [(seq, stop)]＝道の形が無いときの線（バス停を順に結ぶ）
     for r in read_csv(z, 'stop_times.txt'):
         tid = r.get('trip_id')
@@ -171,6 +171,8 @@ def build_feed(path, key, meta, base, days, tiles, packs, out):
             trip_stops[tid].append((seq, sid))
         if m is None or sid not in stops:
             continue
+        if (r.get('pickup_type') or '').strip() == '1':
+            continue  # 乗れない停留所（降車専用）。終点・道の形の判定には上で使っている
         rows.append((tid, seq, sid, m, (r.get('stop_headsign') or '').strip()))
 
     # 便ごとの線の名前：道の形（shape_id）があればそれ、無ければ停留所の並びから作る（'q' で始まる）
@@ -202,8 +204,8 @@ def build_feed(path, key, meta, base, days, tiles, packs, out):
     per_stop = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))  # stop → (line, headsign) → service → [min]
     shape_cnt = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))  # stop → line → shape → 便の数
     for tid, seq, sid, m, shs in rows:
-        if last.get(tid, (None, None))[1] == sid:
-            continue  # 終点では乗らない
+        if last.get(tid, (None, None))[0] == seq:
+            continue  # 終点では乗らない（循環便の出発地は終点と同じ停留所だが、順番が違うので残る）
         route, hs, service, _ = trips[tid]
         if shs and hs and ROUTE_DESC.match(shs) and unicodedata.normalize('NFKC', route_label(shs)) == unicodedata.normalize('NFKC', route):
             shs = ''  # 乗り場ごとの行き先に系統の説明文（「市 10番線 鴨池港～…～伊敷」）が入っている＝便の行き先を使う
