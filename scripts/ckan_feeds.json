@@ -1,0 +1,26 @@
+[
+ {
+  "key": "ckan_nagoya_citybus",
+  "organization_name": "名古屋市交通局",
+  "feed_name": "名古屋市営バス",
+  "ckan": "https://data.bodik.jp",
+  "dataset": "231002_7109030000_bus-gtfs-jp",
+  "license": "Creative Commons Attribution 4.0 International",
+  "feed_license_id": "CC BY 4.0",
+  "feed_license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+  "source": "名古屋市オープンデータカタログ（BODIK）",
+  "note": "2026-12-03 追加。嶋田氏の一覧は 2025 年版の URL のままで期限切れになっていた"
+ },
+ {
+  "key": "ckan_kagoshima_citybus",
+  "organization_name": "鹿児島市交通局",
+  "feed_name": "鹿児島市営バス",
+  "ckan": "https://data.bodik.jp",
+  "dataset": "462012_bus-kagoshimacity-kagoshima-jp",
+  "license": "Creative Commons Attribution 4.0 International",
+  "feed_license_id": "CC BY 4.0",
+  "feed_license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+  "source": "鹿児島市オープンデータ（BODIK）",
+  "note": "2026-12-03 追加。市のサイトでの掲載は 2024-09-30 で終わり BODIK へ移った（一覧の URL は 404）"
+ }
+]

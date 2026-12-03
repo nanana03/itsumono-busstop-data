@@ -21,6 +21,7 @@ import json
 import math
 import os
 import re
+import unicodedata
 import sys
 import zipfile
 from collections import defaultdict
@@ -33,6 +34,17 @@ TILE = 20  # 1 度を何等分するか
 
 def tile_of(lat, lon):
     return f'{int(lat * TILE)}_{int(lon * TILE)}'
+
+
+# 系統名が「市 10番線 高齢者福祉センター伊敷～中央高校前～鴨池港」のような説明文のときは「市 10番線」だけにする。
+# 鹿児島市営バス（2026-12-03 追加）が route_long_name と stop_headsign にこの形を入れている。
+# 2026-12-03 の公開データ（761 フィード）でこの形に当たるものは 0 件＝ほかのフィードは変わらない。
+ROUTE_DESC = re.compile(r'^(\S+\s+\S*(?:番線|系統))\s+\S*[～〜]')
+
+
+def route_label(s):
+    m = ROUTE_DESC.match(s or '')
+    return m.group(1) if m else s
 
 
 def safe(s):
@@ -132,7 +144,7 @@ def build_feed(path, key, meta, base, days, tiles, packs, out):
             continue
         stops[r['stop_id']] = {'name': (r.get('stop_name') or '').strip(), 'lat': lat, 'lon': lon,
                                'platform': (r.get('platform_code') or '').strip()}
-    routes = {r['route_id']: (r.get('route_short_name') or r.get('route_long_name') or '').strip()
+    routes = {r['route_id']: route_label((r.get('route_short_name') or r.get('route_long_name') or '').strip())
               for r in read_csv(z, 'routes.txt')}
     trips = {r['trip_id']: (routes.get(r.get('route_id'), ''), (r.get('trip_headsign') or '').strip(), r.get('service_id'),
                             (r.get('shape_id') or '').strip())
@@ -193,6 +205,8 @@ def build_feed(path, key, meta, base, days, tiles, packs, out):
         if last.get(tid, (None, None))[1] == sid:
             continue  # 終点では乗らない
         route, hs, service, _ = trips[tid]
+        if shs and hs and ROUTE_DESC.match(shs) and unicodedata.normalize('NFKC', route_label(shs)) == unicodedata.normalize('NFKC', route):
+            shs = ''  # 乗り場ごとの行き先に系統の説明文（「市 10番線 鴨池港～…～伊敷」）が入っている＝便の行き先を使う
         if not (shs or hs) and tid in last:
             hs = stops[last[tid][1]]['name']  # 行き先が書かれていない便は終点の名前
         # 折り返しより前で乗るときだけ「〜経由」（帰り道で乗る人には、もう通り過ぎた所なので付けない）
@@ -277,6 +291,9 @@ def main():
     sl = os.path.join(a.raw, 'shimada', 'catalog.json')  # 嶋田先生の一覧から取ったフィードの出典（fetch_shimada_list.py）
     if os.path.exists(sl):
         meta.update({c['key']: c for c in json.load(open(sl, encoding='utf-8'))})
+    ck = os.path.join(a.raw, 'ckan', 'catalog.json')  # 自治体の CKAN（BODIK など）から取ったフィードの出典（fetch_ckan_feeds.py）
+    if os.path.exists(ck):
+        meta.update({c['key']: c for c in json.load(open(ck, encoding='utf-8'))})
     odpt = os.path.join(ROOT, 'scripts', 'odpt_feeds.json')  # ODPT から取ったフィードの出典（手で書いた表）
     if os.path.exists(odpt):
         meta.update({c['key']: c for c in json.load(open(odpt, encoding='utf-8'))})
