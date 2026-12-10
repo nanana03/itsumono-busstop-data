@@ -1,0 +1,86 @@
+[
+ {
+  "publisher": "秋田県バス協会",
+  "index": "https://www.akita-bus.or.jp/pages/37/",
+  "zip_prefix": "https://www.akita-bus.or.jp/~akita-gtfs/",
+  "license_text": "クリエイティブ・コモンズ4.0",
+  "feed_license_id": "CC BY 4.0",
+  "feed_license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+  "source": "秋田県バス協会「秋田県公共交通オープンデータ」",
+  "note": "2026-12-10 追加。会社・市町村のページは改正のたびに日付入りの新しい zip（例 bus-shuhokubus20261101.zip）を足す。嶋田氏の一覧は古い固定の名前のままで、秋北バスは壊れた zip・羽後交通は 404 になり、2 社とも入っていなかった（秋田県のバス停の約 4 割）",
+  "pages": [
+   {
+    "name": "秋北バス",
+    "url": "https://www.akita-bus.or.jp/pages/41/"
+   },
+   {
+    "name": "秋田中央交通",
+    "url": "https://www.akita-bus.or.jp/pages/38/"
+   },
+   {
+    "name": "羽後交通",
+    "url": "https://www.akita-bus.or.jp/pages/40/"
+   },
+   {
+    "name": "鹿角市",
+    "url": "https://www.akita-bus.or.jp/pages/44/"
+   },
+   {
+    "name": "小坂町",
+    "url": "https://www.akita-bus.or.jp/pages/45/"
+   },
+   {
+    "name": "能代市",
+    "url": "https://www.akita-bus.or.jp/pages/49/"
+   },
+   {
+    "name": "三種町",
+    "url": "https://www.akita-bus.or.jp/pages/51/"
+   },
+   {
+    "name": "秋田市",
+    "url": "https://www.akita-bus.or.jp/pages/39/"
+   },
+   {
+    "name": "男鹿市",
+    "url": "https://www.akita-bus.or.jp/pages/53/"
+   },
+   {
+    "name": "潟上市",
+    "url": "https://www.akita-bus.or.jp/pages/54/"
+   },
+   {
+    "name": "南秋地域広域マイタウンバス",
+    "url": "https://www.akita-bus.or.jp/pages/55/"
+   },
+   {
+    "name": "井川町",
+    "url": "https://www.akita-bus.or.jp/pages/57/"
+   },
+   {
+    "name": "由利本荘市",
+    "url": "https://www.akita-bus.or.jp/pages/59/"
+   },
+   {
+    "name": "にかほ市",
+    "url": "https://www.akita-bus.or.jp/pages/60/"
+   },
+   {
+    "name": "大仙市",
+    "url": "https://www.akita-bus.or.jp/pages/61/"
+   },
+   {
+    "name": "仙北市",
+    "url": "https://www.akita-bus.or.jp/pages/62/"
+   },
+   {
+    "name": "横手市",
+    "url": "https://www.akita-bus.or.jp/pages/64/"
+   },
+   {
+    "name": "湯沢市",
+    "url": "https://www.akita-bus.or.jp/pages/65/"
+   }
+  ]
+ }
+]

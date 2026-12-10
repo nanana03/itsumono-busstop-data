@@ -93,6 +93,8 @@ def main():
     ap.add_argument('--jobs', type=int, default=6)
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
+    for old in glob.glob(os.path.join(OUT, '*.zip')):
+        os.remove(old)  # 前回取って今回取らなかった zip を残さない（出典が分からないまま組み立てに入る＝2026-12-10 手元で 4 本）
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).strftime('%Y%m%d')
     rows = list(csv.DictReader(io.StringIO(get(LIST_URL).decode('utf-8-sig'))))
     odpt = json.load(open(os.path.join(ROOT, 'scripts', 'odpt_feeds.json'), encoding='utf-8'))

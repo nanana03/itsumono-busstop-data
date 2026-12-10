@@ -296,6 +296,9 @@ def main():
     ck = os.path.join(a.raw, 'ckan', 'catalog.json')  # 自治体の CKAN（BODIK など）から取ったフィードの出典（fetch_ckan_feeds.py）
     if os.path.exists(ck):
         meta.update({c['key']: c for c in json.load(open(ck, encoding='utf-8'))})
+    pg = os.path.join(a.raw, 'page', 'catalog.json')  # バス協会・自治体のページから取ったフィードの出典（fetch_page_feeds.py）
+    if os.path.exists(pg):
+        meta.update({c['key']: c for c in json.load(open(pg, encoding='utf-8'))})
     odpt = os.path.join(ROOT, 'scripts', 'odpt_feeds.json')  # ODPT から取ったフィードの出典（手で書いた表）
     if os.path.exists(odpt):
         meta.update({c['key']: c for c in json.load(open(odpt, encoding='utf-8'))})
