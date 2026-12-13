@@ -15,7 +15,9 @@ import io
 import json
 import os
 import re
+import ssl
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -26,8 +28,19 @@ UA = {'User-Agent': 'itsumono-busstop-builder/0.1'}
 
 
 def get(url, timeout=120):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
-        return r.read()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+            return r.read()
+    except urllib.error.URLError as e:
+        # 山口県オープンデータ（yamaguchi-opendata.jp）は TLS 1.2 の RSA 鍵交換（AES256-SHA256）しか受け付けず、
+        # Python の既定の暗号の並びでは「insufficient security」で切られる（2026-12-14 実測・curl では読める）。
+        # そのときだけ OpenSSL の DEFAULT の並びで 1 回やり直す（証明書の検証はそのまま）。
+        if 'INSUFFICIENT_SECURITY' not in str(e):
+            raise
+        ctx = ssl.create_default_context()
+        ctx.set_ciphers('DEFAULT')
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout, context=ctx) as r:
+            return r.read()
 
 
 def end_date(z):

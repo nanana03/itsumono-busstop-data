@@ -32,7 +32,7 @@ jobs:
         run: python3 scripts/fetch_gtfs_data_jp.py --jobs 4
       - name: ODPT の公開してよいフィードを取る
         run: python3 scripts/fetch_odpt_public.py
-      - name: 自治体のカタログ（BODIK など）の GTFS を取る（名古屋市営・鹿児島市営）
+      - name: 自治体のカタログ（BODIK・山口県など）の GTFS を取る（名古屋市営・鹿児島市営・岩国市・光市）
         run: python3 scripts/fetch_ckan_feeds.py
       - name: バス協会・自治体のページから新しい版の GTFS を取る（秋田県バス協会＝秋北バス・羽後交通など）
         run: python3 scripts/fetch_page_feeds.py

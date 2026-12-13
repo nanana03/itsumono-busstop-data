@@ -22,5 +22,29 @@
   "feed_license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
   "source": "鹿児島市オープンデータ（BODIK）",
   "note": "2026-12-03 追加。市のサイトでの掲載は 2024-09-30 で終わり BODIK へ移った（一覧の URL は 404）"
+ },
+ {
+  "key": "ckan_iwakuni_seikatsu",
+  "organization_name": "岩国市",
+  "feed_name": "岩国市生活交通バス・由宇地区バス",
+  "dataset": "352080-gtfsjp",
+  "ckan": "https://yamaguchi-opendata.jp/ckan",
+  "license": "Creative Commons Attribution",
+  "feed_license_id": "CC BY",
+  "feed_license_url": "http://www.opendefinition.org/licenses/cc-by",
+  "source": "山口県オープンデータカタログサイト",
+  "note": "2026-12-14 追加。嶋田氏の一覧の URL は古い版（日付の欄が空）で、カタログでは 2026-09-18 に新しい版（〜2027-09-16・800 停留所）に差し替わっていた。国土数値情報の「岩国市」605 停留所のうち 543 が名前で一致"
+ },
+ {
+  "key": "ckan_hikari_city",
+  "organization_name": "光市",
+  "feed_name": "光市（広域生活交通・ひかりぐるりんバス・光市営バス）",
+  "dataset": "352101_kotsu001",
+  "ckan": "https://yamaguchi-opendata.jp/ckan",
+  "license": "Creative Commons Attribution",
+  "feed_license_id": "CC BY",
+  "feed_license_url": "http://www.opendefinition.org/licenses/cc-by",
+  "source": "山口県オープンデータカタログサイト",
+  "note": "2026-12-14 追加。嶋田氏の一覧に無い（カタログでは 2026-11-30 更新・〜2027-03-31・172 停留所）"
  }
 ]
