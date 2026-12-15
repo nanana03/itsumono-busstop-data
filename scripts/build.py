@@ -299,6 +299,9 @@ def main():
     pg = os.path.join(a.raw, 'page', 'catalog.json')  # バス協会・自治体のページから取ったフィードの出典（fetch_page_feeds.py）
     if os.path.exists(pg):
         meta.update({c['key']: c for c in json.load(open(pg, encoding='utf-8'))})
+    hb = os.path.join(a.raw, 'hub', 'catalog.json')  # 公共交通データHUB（ジョルダン）から取ったフィードの出典（いつものバス停の scripts/hub/fetch_hub.py・公開の置き場には出さない）
+    if os.path.exists(hb):
+        meta.update({c['key']: c for c in json.load(open(hb, encoding='utf-8'))})
     odpt = os.path.join(ROOT, 'scripts', 'odpt_feeds.json')  # ODPT から取ったフィードの出典（手で書いた表）
     if os.path.exists(odpt):
         meta.update({c['key']: c for c in json.load(open(odpt, encoding='utf-8'))})
