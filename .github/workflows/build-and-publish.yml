@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: 組み立ての試験（落ちたら前の版のまま）
-        run: python3 scripts/test_build.py && python3 scripts/test_fetch_page_feeds.py
+        run: python3 scripts/test_build.py && python3 scripts/test_fetch_page_feeds.py && python3 scripts/test_build_ksj_stops.py
       - name: GTFS データリポジトリから全国のフィードを取る
         run: python3 scripts/fetch_gtfs_data_jp.py --jobs 4
       - name: ODPT の公開してよいフィードを取る
@@ -40,6 +40,8 @@ jobs:
         run: python3 scripts/fetch_shimada_list.py --jobs 6
       - name: 時刻表を組み立てる（きょうから 120 日）
         run: python3 scripts/build.py --base "$(TZ=Asia/Tokyo date +%Y%m%d)" --days 120 --out _site
+      - name: 国土数値情報のバス停を格子ごとに置く（時刻表を出せないバス停を、アプリが地図に黒いピンで出す・取れなければ出さないだけ）
+        run: python3 scripts/build_ksj_stops.py --out _site
       - name: 公開してよいか見張る（落ちたら前の版のまま）
         run: python3 scripts/check_site.py _site
       - name: 出典のページを添える
