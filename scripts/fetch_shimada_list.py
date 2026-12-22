@@ -28,6 +28,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 import zipfile
 from collections import Counter, defaultdict
@@ -49,6 +51,45 @@ LIMITED = ('国際興業', '東武バス', '神奈川中央交通')  # チャレ
 def get(url, timeout=90):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
         return r.read()
+
+
+def gone(e):
+    """無くなった・見せてもらえない＝やり直しても同じ失敗か（429 と 408 は混んでいるだけ）"""
+    return isinstance(e, urllib.error.HTTPError) and 400 <= e.code < 500 and e.code not in (408, 429)
+
+
+def fetch_group(rows, timeout=90):
+    """写しを順に試す。戻り値＝(行, 中身, 失敗の理由, やり直す値打ちがあるか)"""
+    why, again = [], False
+    for r in rows:
+        try:
+            data = get(r['url'], timeout)
+        except Exception as e:  # noqa: BLE001 — 写しのどれかが取れればよい
+            why.append(f"{host(r['url'])}: {str(e)[:80] or type(e).__name__}")
+            again = again or not gone(e)
+            continue
+        if data[:2] == b'PK':
+            return r, data, '', False
+        why.append(f"{host(r['url'])}: zip でない")
+    return None, None, ' / '.join(why), again
+
+
+def fetch_all(groups, jobs, waits=(20, 60)):
+    """全部を取り、一時的な失敗だけを間を空けてやり直す。
+    2026-12-18・12-20 の自動更新で埼玉県のサイトの 3 本（春日部市・杉戸町・本庄市）だけ取れず、黙って消えていた。"""
+    done = {}
+    todo = sorted(groups)
+    for n, wait in enumerate((0, *waits)):
+        if n:
+            todo = [k for k in todo if done[k][3]]
+            if not todo:
+                break
+            print(f'やり直し {n} 回目: {len(todo)} 本（{wait} 秒あけて）', flush=True)
+            time.sleep(wait)
+        with cf.ThreadPoolExecutor(jobs if not n else min(jobs, 4)) as ex:
+            for k, v in zip(todo, ex.map(lambda k: fetch_group(groups[k], 90 if not n else 40), todo)):
+                done[k] = v
+    return done
 
 
 def host(u):
@@ -123,23 +164,11 @@ def main():
             pass
     print(f'既にある停留所の位置 {len(index)}', flush=True)
 
-    def fetch(label):
-        for r in groups[label]:
-            try:
-                data = get(r['url'])
-                if data[:2] != b'PK':
-                    continue
-                return label, r, data
-            except Exception:  # noqa: BLE001 — 写しのどれかが取れればよい
-                continue
-        return label, None, None
-
     cat, n_ok = [], Counter()
-    with cf.ThreadPoolExecutor(a.jobs) as ex:
-        results = list(ex.map(fetch, sorted(groups)))
-    for label, r, data in results:
+    for label, (r, data, why, again) in sorted(fetch_all(groups, a.jobs).items()):
         if not data:
             n_ok['取れない'] += 1
+            print(f"✗ {label}: {'一時的な失敗のまま' if again else '無い'}（{why}）")
             continue
         try:
             z = zipfile.ZipFile(io.BytesIO(data))
