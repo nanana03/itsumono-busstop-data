@@ -36,8 +36,19 @@ jobs:
         run: python3 scripts/fetch_ckan_feeds.py
       - name: バス協会・自治体のページから新しい版の GTFS を取る（秋田県バス協会＝秋北バス・羽後交通など）
         run: python3 scripts/fetch_page_feeds.py
+      - name: 前に取れた写しを持ち越す（入手元が回によって 403 を返すため）
+        uses: actions/cache/restore@v6
+        with:
+          path: data/keep
+          key: keep-${{ github.run_id }}
+          restore-keys: keep-
       - name: オープンデータ一覧（嶋田鉄兵 氏）から CC BY / CC0 のフィードを取る（gtfs-data.jp に無いもの）
         run: python3 scripts/fetch_shimada_list.py --jobs 6
+      - name: 取れた写しをとっておく
+        uses: actions/cache/save@v6
+        with:
+          path: data/keep
+          key: keep-${{ github.run_id }}
       - name: 時刻表を組み立てる（きょうから 120 日）
         run: python3 scripts/build.py --base "$(TZ=Asia/Tokyo date +%Y%m%d)" --days 120 --out _site
       - name: 国土数値情報のバス停を格子ごとに置く（時刻表を出せないバス停を、アプリが地図に黒いピンで出す・取れなければ出さないだけ）

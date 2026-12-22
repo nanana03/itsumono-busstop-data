@@ -44,6 +44,7 @@ LICENSES = {
     'CC BY 2.1': 'https://creativecommons.org/licenses/by/2.1/jp/',
     'CC 0': 'https://creativecommons.org/publicdomain/zero/1.0/deed.ja',
 }
+KEEP = os.path.join(ROOT, 'data', 'keep', 'shimada')  # 前に取れた写し（自動更新では actions/cache で持ち越す・公開はしない）
 SKIP_HOSTS = ('api.gtfs-data.jp', 'api.odpt.org')
 LIMITED = ('国際興業', '東武バス', '神奈川中央交通')  # チャレンジ限定データは公開の置き場に出さない
 
@@ -90,6 +91,26 @@ def fetch_all(groups, jobs, waits=(20, 60)):
             for k, v in zip(todo, ex.map(lambda k: fetch_group(groups[k], 90 if not n else 40), todo)):
                 done[k] = v
     return done
+
+
+def kept(rows, why, keep):
+    """取れなかったとき、前に取れた写しを使う。戻り値＝(行, 中身) か (None, None)。
+    埼玉県のサイトは GitHub の機械の場所によって 403 を返す（2026-12-22）。404・410＝無くなったものには使わない。
+    期限が切れた写しは、このあとの期限の確かめで落ちる"""
+    if re.search(r'HTTP Error (404|410)', why):
+        return None, None
+    for r in rows:
+        p = os.path.join(keep, hashlib.sha1(r['url'].encode()).hexdigest() + '.zip')
+        if os.path.exists(p):
+            with open(p, 'rb') as f:
+                return r, f.read()
+    return None, None
+
+
+def keep_copy(r, data, keep):
+    os.makedirs(keep, exist_ok=True)
+    with open(os.path.join(keep, hashlib.sha1(r['url'].encode()).hexdigest() + '.zip'), 'wb') as f:
+        f.write(data)
 
 
 def host(u):
@@ -166,6 +187,13 @@ def main():
 
     cat, n_ok = [], Counter()
     for label, (r, data, why, again) in sorted(fetch_all(groups, a.jobs).items()):
+        if data:
+            keep_copy(r, data, KEEP)
+        else:
+            r, data = kept(groups[label], why, KEEP)
+            if data:
+                n_ok['前の写し'] += 1
+                print(f'△ {label}: 取れないので前に取れた写しを使う（{why}）')
         if not data:
             n_ok['取れない'] += 1
             print(f"✗ {label}: {'一時的な失敗のまま' if again else '無い'}（{why}）")

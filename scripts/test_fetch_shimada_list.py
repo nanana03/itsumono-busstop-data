@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """fetch_shimada_list.py のやり直しの試験（通信はしない）。使い方: python3 scripts/test_fetch_shimada_list.py"""
+import tempfile
 import unittest
 import urllib.error
 
@@ -50,6 +51,15 @@ class Retry(unittest.TestCase):
         u = 'https://a.example/1'
         done, _ = self.run_with({u: [b'<html>']})
         self.assertIn('zip でない', done[u][2])
+
+    def test_403_なら前の写しを使い_404_なら使わない(self):
+        rows = [{'url': 'https://a.example/1'}]
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(f.kept(rows, 'a: HTTP Error 403: Forbidden', d), (None, None))  # 写しが無いとき
+            f.keep_copy(rows[0], b'PK..', d)
+            self.assertEqual(f.kept(rows, 'a: HTTP Error 403: Forbidden', d)[1], b'PK..')
+            self.assertEqual(f.kept(rows, 'a: timed out', d)[1], b'PK..')
+            self.assertEqual(f.kept(rows, 'a: HTTP Error 404: Not Found', d), (None, None))
 
 
 if __name__ == '__main__':
