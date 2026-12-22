@@ -24,6 +24,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'data', 'raw', 'ckan')
+KEEP = os.path.join(ROOT, 'data', 'keep', 'ckan')  # 前に取れた写し（自動更新では actions/cache で持ち越す・公開はしない）
 UA = {'User-Agent': 'itsumono-busstop-builder/0.1'}
 
 
@@ -66,6 +67,38 @@ def end_date(z):
     return max(ends) if ends else None
 
 
+def keep_copy(key, r, data, e, keep):
+    os.makedirs(keep, exist_ok=True)
+    with open(os.path.join(keep, key + '.zip'), 'wb') as w:
+        w.write(data)
+    with open(os.path.join(keep, key + '.json'), 'w', encoding='utf-8') as w:
+        json.dump({'url': r['url'], 'name': r.get('name'), 'end': e}, w, ensure_ascii=False)
+
+
+def kept(key, today, keep):
+    """つながらなかったとき、前に取れた写しを使う（data.bodik.jp は GitHub の機械の場所によって時間切れになる・2026-12-22）。
+    期限が切れた写しは使わない。写しは、取れた回にライセンスを確かめたものだけ"""
+    p = os.path.join(keep, key)
+    if not (os.path.exists(p + '.zip') and os.path.exists(p + '.json')):
+        return None
+    with open(p + '.json', encoding='utf-8') as f:
+        m = json.load(f)
+    if m['end'] and m['end'] < today:
+        return None
+    with open(p + '.zip', 'rb') as f:
+        return {'url': m['url'], 'name': m['name']}, f.read(), m['end']
+
+
+def add(f, got, cat):
+    r, data, e = got
+    with open(os.path.join(OUT, f['key'] + '.zip'), 'wb') as w:
+        w.write(data)
+    cat.append({'key': f['key'], 'organization_name': f['organization_name'], 'feed_name': f['feed_name'],
+                'feed_license_id': f['feed_license_id'], 'feed_license_url': f['feed_license_url'],
+                'source': f['source'], 'url': r['url'], 'file_to_date': e})
+    print(f"✓ {f['feed_name']}: {r.get('name')}（{len(data):,} バイト・{e} まで）")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).strftime('%Y%m%d')
@@ -75,35 +108,45 @@ def main():
         try:
             pkg = json.loads(get(f"{f['ckan']}/api/3/action/package_show?id={urllib.parse.quote(f['dataset'])}"))['result']
         except Exception as e:  # noqa: BLE001
-            print(f"✗ {f['feed_name']}: カタログが読めない（{e}）"); bad += 1
+            got = None if isinstance(e, urllib.error.HTTPError) and e.code in (404, 410) else kept(f['key'], today, KEEP)
+            if not got:
+                print(f"✗ {f['feed_name']}: カタログが読めない（{e}）"); bad += 1
+                continue
+            print(f"△ {f['feed_name']}: カタログが読めない（{e}）ので前に取れた写しを使う")
+            add(f, got, cat)
             continue
         if pkg.get('license_title') != f['license']:
             print(f"✗ {f['feed_name']}: ライセンスが表と違う（{pkg.get('license_title')}）＝取らない"); bad += 1
             continue
         zips = [r for r in pkg.get('resources', []) if (r.get('url') or '').lower().endswith('.zip')]
         zips.sort(key=lambda r: r.get('last_modified') or r.get('created') or '', reverse=True)
-        got = None
+        got, failed = None, False
         for r in zips:
             try:
                 data = get(r['url'])
                 z = zipfile.ZipFile(io.BytesIO(data))
+            except urllib.error.HTTPError as x:
+                failed = failed or x.code not in (404, 410)
+                continue
+            except OSError:  # 時間切れ・つながらない
+                failed = True
+                continue
             except Exception:  # noqa: BLE001
                 continue
             e = end_date(z)
             if e and e < today:
                 continue
             got = (r, data, e)
+            keep_copy(f['key'], r, data, e, KEEP)
             break
+        if failed and not got:
+            got = kept(f['key'], today, KEEP)
+            if got:
+                print(f"△ {f['feed_name']}: zip が取れないので前に取れた写しを使う")
         if not got:
             print(f"✗ {f['feed_name']}: 使える zip が無い（{len(zips)} 本・期限切れか壊れている）"); bad += 1
             continue
-        r, data, e = got
-        with open(os.path.join(OUT, f['key'] + '.zip'), 'wb') as w:
-            w.write(data)
-        cat.append({'key': f['key'], 'organization_name': f['organization_name'], 'feed_name': f['feed_name'],
-                    'feed_license_id': f['feed_license_id'], 'feed_license_url': f['feed_license_url'],
-                    'source': f['source'], 'url': r['url'], 'file_to_date': e})
-        print(f"✓ {f['feed_name']}: {r.get('name')}（{len(data):,} バイト・{e} まで）")
+        add(f, got, cat)
     with open(os.path.join(OUT, 'catalog.json'), 'w', encoding='utf-8') as w:
         json.dump(cat, w, ensure_ascii=False, indent=1)
     print(f'取った {len(cat)}・取れない {bad}')

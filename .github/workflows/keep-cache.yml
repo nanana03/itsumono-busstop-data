@@ -1,0 +1,17 @@
+name: 前に取れた写しを残す
+# GitHub は 7 日使われないキャッシュを消す。作り直しは週 1 回なので、間に 1 回読んで消えないようにする。
+on:
+  schedule:
+    - cron: '0 18 * * 3'  # 木曜 03:00 JST
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/keep
+          key: keep-touch
+          restore-keys: keep-
