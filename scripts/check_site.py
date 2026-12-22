@@ -3,9 +3,11 @@
 
 使い方: python3 scripts/check_site.py <出力先>
 """
+import datetime as dt
 import json
 import os
 import sys
+import urllib.request
 
 MIN_FEEDS = 400       # 2026-12-01 は 548
 MIN_STOPS = 60000     # 2026-12-01 は 98,034
@@ -14,6 +16,35 @@ PROBE_TILE = '715_2794'
 PROBE_NAME = '王子本町交番'
 LIMITED_ORGS = {'国際興業', '国際興業株式会社', '東武バス', '東武バス株式会社', '神奈川中央交通', '神奈川中央交通株式会社'}
 LIMITED_KEY_PREFIXES = ('kokusai_kogyo', 'tobu_bus', 'kanachu', 'limited_', 'odpt_kokusai', 'odpt_tobu', 'odpt_kanachu')
+
+LIVE = 'https://nanana03.github.io/itsumono-busstop-data/feeds.json'
+MAX_LOST = 0.01  # 公開中の版から消えてよいバス停の割合
+# 無ければ出さない大きな会社（2026-12-22、入手元の data.bodik.jp が一時つながらず、名古屋・鹿児島・大分の 18 件が抜けたまま公開した）
+REQUIRED = ('ckan_nagoya_citybus', 'ckan_kagoshima_citybus')
+
+
+def lost_orgs(old, new, today):
+    """公開中の版にあって新しい版に無い会社（期限が切れたものは除く）→ {会社: バス停の数}。
+    キーは入手元の URL が変わると変わるので、会社の名前で比べる"""
+    have = {f.get('organization') or f['key'] for f in new}
+    out = {}
+    for f in old:
+        org = f.get('organization') or f['key']
+        to = str(f.get('to') or '').replace('-', '')
+        if org not in have and not (to and to < today):
+            out[org] = out.get(org, 0) + (f.get('stops') or 0)
+    return out
+
+
+def check_lost(old, new, today):
+    """減りすぎなら理由の文、よければ空。消えた会社はいつも書き出す"""
+    lost = lost_orgs(old, new, today)
+    n, total = sum(lost.values()), sum(f.get('stops') or 0 for f in old)
+    if lost:
+        print(f'⚠️ 公開中の版から消えた会社 {len(lost)}（バス停 {n}）: ' + '・'.join(f'{k} {v}' for k, v in sorted(lost.items(), key=lambda x: -x[1])))
+    if total and n > total * MAX_LOST:
+        return f'公開中の版からバス停が減りすぎ（{n} / {total}）。本当に無くなったのなら ALLOW_LOST=1 で出す'
+    return ''
 
 
 def main():
@@ -47,6 +78,17 @@ def main():
             errs.append(f'限定データらしいフィードが混じっている: {f["key"]}')
         if not f.get('license'):
             errs.append(f'ライセンスが分からないフィード: {f["key"]}')
+    keys = {f['key'] for f in feeds}
+    errs += [f'大きな会社が入っていない: {k}' for k in REQUIRED if k not in keys]
+    try:
+        with urllib.request.urlopen(LIVE, timeout=60) as r:
+            old = json.load(r)
+    except Exception as e:  # noqa: BLE001 — 比べられないだけでは止めない
+        print(f'⚠️ 公開中の版と比べられない（{e}）')
+        old = []
+    why = check_lost(old, feeds, dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).strftime('%Y%m%d'))
+    if why and os.environ.get('ALLOW_LOST') != '1':
+        errs.append(why)
     if errs:
         print('出さない:\n  ' + '\n  '.join(errs))
         return 1
