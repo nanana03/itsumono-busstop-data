@@ -51,6 +51,17 @@ def safe(s):
     return re.sub(r'[^0-9A-Za-z_.-]', '_', s)[:80]
 
 
+def short_names(ids):
+    """元の番号 → ファイル名やキーに使える番号（safe）。
+    safe にすると同じになる番号どうしにだけ、元の番号から作った印を付ける。
+    2026-12-25：羽後交通（停留所の番号が「羽川入口」のような日本語）で全部「_」になって番号が重なり、
+    後から書いた別のバス停の時刻表で上書きされていた。重ならない番号は変えない（登録したバス停の参照が切れるため）"""
+    same = defaultdict(set)
+    for x in ids:
+        same[safe(x)].add(x)
+    return {x: k if len(v) == 1 else f'{k[:71]}-{hashlib.md5(x.encode()).hexdigest()[:8]}' for k, v in same.items() for x in v}
+
+
 def encode_polyline(pts):
     """Google の折れ線の書き方（精度 1e-5）。アプリの src/polyline.js が読む"""
     out, plat, plon = [], 0, 0
@@ -221,6 +232,15 @@ def build_feed(path, key, meta, base, days, tiles, packs, out):
         if tid in trip_shape:
             shape_cnt[sid][(route, shs or hs)][trip_shape[tid]] += 1
 
+    # 番号が重なるかは格子ごとに見る（参照は「格子:フィード/番号」）。便の無い停留所も入れて数える＝週ごとの便の増減で番号が変わらない
+    by_tile = defaultdict(list)
+    for sid, s in stops.items():
+        by_tile[tile_of(s['lat'], s['lon'])].append(sid)
+    stop_name = {}
+    for ids in by_tile.values():
+        stop_name.update(short_names(ids))
+    shape_name = short_names(set(trip_shape.values()))
+
     n = 0
     for sid, lines in per_stop.items():
         s = stops[sid]
@@ -237,10 +257,12 @@ def build_feed(path, key, meta, base, days, tiles, packs, out):
             if cnt:
                 best = max(cnt.items(), key=lambda kv: kv[1])[0]  # この乗り場・行き先で一番多い道の形
                 needed.add(best)
-                ln['shape'] = safe(best)  # shapes/<feed>/<shape>.txt の名前（ファイル名に使える字に置き換えたもの）
+                ln['shape'] = shape_name[best]  # shapes/<feed>/<shape>.txt の名前（ファイル名に使える字に置き換えたもの）
             doc['lines'].append(ln)
         t = tile_of(s['lat'], s['lon'])
-        doc_id = f'{safe(key)}/{safe(sid)}'
+        doc_id = f'{safe(key)}/{stop_name[sid]}'
+        if doc_id in packs[t]:
+            raise SystemExit(f'時刻表の番号が重なった（別のバス停の時刻表で上書きされる）: {t}:{doc_id}')
         packs[t][doc_id] = doc
         tiles[t].append([s['name'], round(s['lat'], 6), round(s['lon'], 6), f'{t}:{doc_id}',
                          sorted({hs for (_, hs) in lines})[:6]])
@@ -267,7 +289,7 @@ def build_feed(path, key, meta, base, days, tiles, packs, out):
             pts = [(a, b) for _, a, b in sorted(real.get(sh, []))]
         if len(pts) < 2:
             continue
-        with open(os.path.join(sdir, safe(sh) + '.txt'), 'w', encoding='ascii') as w:
+        with open(os.path.join(sdir, shape_name[sh] + '.txt'), 'w', encoding='ascii') as w:
             w.write(encode_polyline(thin(pts)))
         written += 1
     return n
